@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lead time calculator</title>
+<meta name="claude:search" content="A lead-time date calculator laid out like a phone calculator. Choose Order By to count weeks forward from an order date or Deliver By to count back from a delivery date, using a keypad. It lists United States, China, Vietnam and Spain public holidays in the covered dates, saves named results across devices, and exports to PDF or Excel. Minimal English interface, dark phone body on a red ground.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@300;400;600;800&family=Noto+Sans+TC:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#000;--ph:#000;--key:#333;--key2:#5c5c5e;--acc:#f39c33;--mut:#8e8e93;--card:#1c1c1e;--ink:#fff;--cm:#8e8e93;--line:#2c2c2e;--soft:#2c2c2e;--hit:#f39c33}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Noto Sans TC",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums;padding:clamp(16px,3vw,32px) max(16px,3vw)}
+h1{font-size:22px;line-height:1.2;margin:0 0 14px;text-align:center;font-weight:800;color:#fff}
+.sub{margin:0 0 20px;max-width:52ch;color:light-dark(#fff3ef,#d9cbc6)}
+.wrap{margin:0 auto}
+.layout{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.layout{grid-template-columns:minmax(0,1fr)}.phone{margin:0 auto}}
+.phone{width:100%;max-width:390px;background:var(--ph);color:#fff;border-radius:44px;padding:18px 16px 22px;box-shadow:0 30px 60px -24px #000a,inset 0 0 0 2px #2b2725;display:flex;flex-direction:column;gap:12px}
+.mode{display:grid;grid-template-columns:1fr 1fr;background:#252120;border-radius:14px;padding:3px;gap:3px}
+.mode button{font:600 15px Archivo,"Noto Sans TC",sans-serif;min-height:48px;border:0;border-radius:11px;background:none;color:var(--mut);cursor:pointer;line-height:1.2}
+.mode button small{display:block;font-size:12px;font-weight:400}
+.mode button[aria-pressed=true]{background:var(--acc);color:#fff}
+.base{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.base label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+.cal{background:#211d1c;border-radius:16px;padding:10px}
+.cal header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-weight:600}
+.cal header button,.cal .g button{font:15px Archivo,sans-serif;border:0;background:none;color:#fff;cursor:pointer;min-height:40px;border-radius:10px}
+.cal header button{width:44px;font-size:20px}
+.cal .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal .g span{font-size:12px;color:var(--mut);padding:4px 0}
+.cal .g button.o{color:#6d6563}
+.cal .g button.t{box-shadow:inset 0 0 0 1px var(--mut)}
+.cal .g button.s{background:var(--acc)}
+.cal .g button.h{text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:4px}
+.base input{font:16px Archivo,"Noto Sans TC",sans-serif;color:#fff;background:var(--key);border:0;border-radius:12px;min-height:46px;padding:8px 12px;width:100%;color-scheme:dark}
+.pill{font:600 15px Archivo,"Noto Sans TC",sans-serif;min-height:46px;padding:0 16px;border-radius:999px;border:0;background:var(--key2);color:#fff;cursor:pointer}
+.disp{display:flex;flex-direction:column;align-items:flex-end;text-align:right;padding:4px 8px 0;gap:2px}
+.expr{font-size:22px;color:var(--mut);min-height:33px;overflow-wrap:anywhere}
+.expr b{color:#fff;font-weight:400}
+.rl{font-size:14px;color:var(--mut);margin-top:4px}
+.res{font-weight:300;font-size:clamp(42px,12.5vw,58px);line-height:1.05;letter-spacing:-.02em;overflow-wrap:anywhere}
+.res.err{font-size:22px;font-weight:400;color:#f39c33}
+.wk{font-size:17px}
+.flag{font-size:14px;color:#f39c33;min-height:21px}
+.form{font-size:13px;color:var(--mut)}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+.keys button{font:400 clamp(24px,7vw,30px) Archivo,"Noto Sans TC",sans-serif;aspect-ratio:1;border-radius:50%;border:0;background:var(--key);color:#fff;cursor:pointer;transition:filter .1s}
+.keys button:active{filter:brightness(1.4)}
+.keys .f{background:var(--key2);font-size:clamp(20px,6vw,26px)}
+.keys .u{background:var(--unit);color:#cfe6ff;font-size:clamp(20px,6vw,25px)}
+.keys .o{background:var(--acc);font-size:clamp(28px,8vw,36px)}
+.keys .eq{grid-row:span 3;aspect-ratio:auto;border-radius:999px}
+.keys .t{font-size:clamp(15px,4.4vw,18px)}
+.mtop,.ml{display:none}
+.keys .z{grid-column:span 3;aspect-ratio:auto;border-radius:999px;text-align:left;padding-left:30px}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.side{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);color:var(--ink);border-radius:20px;padding:clamp(16px,2.5vw,24px);box-shadow:0 18px 40px -24px #0007}
+.card h2{font-size:20px;margin:0 0 2px;line-height:1.2}
+.card .hint{font-size:14px;color:var(--cm);margin:0 0 14px}
+.card h2{margin-bottom:12px}
+.card button:focus-visible,.card input:focus-visible{outline-color:var(--hit)}
+.cty{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:1500px){.cty{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.cty{grid-template-columns:minmax(0,1fr)}}
+.c{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.c header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.c header b{font-size:17px}
+.n{font-weight:700;font-size:15px;color:var(--cm)}
+.n.has{color:var(--hit)}
+.c ul{list-style:none;margin:0;padding:0;font-size:14px}
+.c li{padding:3px 0;border-top:1px solid var(--line)}
+.c li:first-child{border-top:0}
+.c li span{color:var(--cm);margin-right:6px}
+.c .none{color:var(--cm);font-size:14px}
+.c li.edge{color:var(--hit);font-weight:600}
+.save{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.card input{font:16px Archivo,"Noto Sans TC",sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;min-height:46px;padding:8px 12px;width:100%}
+.btn{font:600 15px Archivo,"Noto Sans TC",sans-serif;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.st{font-size:13px;color:var(--cm)}
+.list{display:flex;flex-direction:column;gap:8px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px 10px 10px 14px}
+.it.cur{border-color:var(--acc)}
+.it button.ld{all:unset;cursor:pointer;display:block;min-width:0}
+.it .nm{font-weight:700;overflow-wrap:anywhere}
+.it .dt{font-size:14px;color:var(--cm);overflow-wrap:anywhere}
+.it .dt em{font-style:normal;color:var(--hit)}
+.x{font:500 18px Archivo,sans-serif;width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--cm);cursor:pointer}
+.empty{color:var(--cm);font-size:15px;padding:12px 0}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#000d;color:#fff;padding:8px 10px 8px 18px;border-radius:999px;font-size:14px;display:flex;gap:10px;align-items:center;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px)}
+.toast.show{opacity:1;pointer-events:auto}
+.toast button{font:600 14px Archivo,"Noto Sans TC",sans-serif;border:0;border-radius:999px;background:#fff;color:#000;min-height:36px;padding:0 14px;cursor:pointer}
+.foot{font-size:13px;margin:22px auto 0;color:light-dark(#fff3ef,#a59d9a);max-width:1100px}
+#report{position:fixed;left:-10000px;top:0;width:1100px;background:#fff;color:#111;padding:36px;font:15px/1.5 "Noto Sans TC",Archivo,sans-serif}
+#report h1{color:#111;font-size:28px;margin:0 0 4px}
+#report table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}
+#report th,#report td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}
+#report th{background:#f3eeec}
+[hidden]{display:none!important}
+details.card>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin:-6px 0}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary::after{content:"";width:10px;height:10px;border-right:2px solid #8e8e93;border-bottom:2px solid #8e8e93;transform:rotate(45deg);margin-right:6px;flex:none}
+details.card[open]>summary{margin-bottom:6px}
+details.card[open]>summary::after{transform:rotate(-135deg)}
+details.card>summary h2{margin:0}
+details.card>summary:focus-visible{outline:3px solid #f39c33;outline-offset:4px;border-radius:8px}
+/* shared phone-calculator look */
+.mode,.base{display:none}
+.phone{background:#000;box-shadow:none;border-radius:0;gap:10px}
+.mtop{display:flex;justify-content:space-between;margin-bottom:auto}
+.ic{width:48px;height:48px;border-radius:50%;border:0;background:#2a2a2a;color:#fff;display:grid;place-items:center;cursor:pointer}
+.ml{display:block;font-size:15px;color:#8e8e93}
+.expr{font-size:20px}
+.res{font-size:clamp(48px,16vw,76px);font-weight:300}
+.form{display:none}
+.keys{gap:14px}
+.keys button{background:#333;font-size:clamp(28px,9vw,36px)}
+.keys .f{background:#5c5c5e;font-size:clamp(24px,7.5vw,30px)}
+.keys .f.t{font-size:clamp(15px,4.6vw,19px)}
+.keys .o{background:#f39c33;font-size:clamp(34px,10vw,42px)}
+.cal{background:#1c1c1e}
+.card{box-shadow:none}
+.n.has,.c li.edge,.it .dt em{color:#f39c33}
+.btn{background:#333;border-color:#333;color:#fff}
+.btn.p{background:#f39c33;border-color:#f39c33}
+@media(min-width:601px){.phone{min-height:760px}.keys button{font-size:30px}.keys .f{font-size:26px}.keys .f.t{font-size:18px}.keys .o{font-size:36px}.res{font-size:64px}}
+@media(max-width:600px){
+body{padding:0}
+h1,.side{display:none}
+.layout{display:block}
+.phone{max-width:none;min-height:100vh;min-height:100dvh;padding:14px 16px 24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Lead time calculator</h1>
+
+<div class="layout">
+<div class="phone">
+<div class="mtop"><button class="ic" id="mCal" aria-label="Pick date"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="ic" id="mSw" aria-label="Switch between Order By and Deliver By"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></button></div>
+<div class="mode" role="group" aria-label="Calculation mode">
+<button id="m-order" aria-pressed="true">Order By</button>
+<button id="m-deliver" aria-pressed="false">Deliver By</button>
+</div>
+<div class="base">
+<div><label for="base" id="baseLbl">Order date</label><input id="base" inputmode="numeric" placeholder="mm/dd/yyyy" maxlength="10" autocomplete="off"></div>
+<button class="pill" id="calBtn" aria-expanded="false" aria-controls="cal">Calendar</button>
+</div>
+<div class="cal" id="cal" hidden></div>
+<div class="disp">
+<div class="ml" id="ml"></div>
+<div class="expr" id="expr"></div>
+<div class="rl" id="resLbl">Delivery date</div>
+<div class="res" id="res" aria-live="polite"></div>
+<div class="wk" id="wk"></div>
+<div class="flag" id="flag"></div>
+<div class="form" id="form"></div>
+</div>
+<div class="keys" id="keys">
+<button class="f" data-k="BS" aria-label="Delete">⌫</button><button class="f" data-k="AC" id="ac">AC</button><button class="f t" data-k="TODAY">Today</button><button class="o" data-k="−">−</button>
+<button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="o" data-k="+">+</button>
+<button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="o eq" data-k="=">=</button>
+<button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+<button class="z" data-k="0">0</button>
+</div>
+</div>
+
+<div class="side">
+<details class="card" id="sec1" open>
+<summary><h2 id="holH">Holidays in this period</h2></summary>
+<p class="hint" id="holRange"></p>
+<div class="cty" id="cty"></div>
+</details>
+
+<details class="card" id="sec2" open>
+<summary><h2>Save this result</h2></summary>
+<p class="hint" id="dbNote" hidden></p>
+<div class="save">
+<input id="name" placeholder="Name" maxlength="80" aria-label="Name">
+<button class="btn p" id="saveBtn">Save</button>
+</div>
+</details>
+
+<details class="card" id="sec3" open>
+<summary><h2>Saved results</h2></summary>
+<div class="bar">
+<input id="q" placeholder="Search names" aria-label="Search names" style="flex:1 1 180px;width:auto">
+<button class="btn" id="pdf">Export PDF</button>
+<button class="btn" id="xlsx">Export Excel</button>
+</div>
+<p class="st" id="expNote" hidden></p>
+<div class="list" id="list"></div>
+</details>
+</div>
+</div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>Undo</button></div>
+<div id="report" aria-hidden="true"></div>
+
+<script>
+{
+const HOL={"US":{"2025-01-01":"New Year’s Day","2025-01-20":"Martin Luther King Jr. Day","2025-02-17":"Washington’s Birthday","2025-05-26":"Memorial Day","2025-06-19":"Juneteenth","2025-07-04":"Independence Day","2025-09-01":"Labour Day","2025-10-13":"Columbus Day","2025-11-11":"Veterans Day","2025-11-27":"Thanksgiving Day","2025-12-25":"Christmas Day","2026-01-01":"New Year’s Day","2026-01-19":"Martin Luther King Jr. Day","2026-02-16":"Washington’s Birthday","2026-05-25":"Memorial Day","2026-06-19":"Juneteenth","2026-07-03":"Independence Day (substitute day)","2026-07-04":"Independence Day","2026-09-07":"Labour Day","2026-10-12":"Columbus Day","2026-11-11":"Veterans Day","2026-11-26":"Thanksgiving Day","2026-12-25":"Christmas Day","2027-01-01":"New Year’s Day","2027-01-18":"Martin Luther King Jr. Day","2027-02-15":"Washington’s Birthday","2027-05-31":"Memorial Day","2027-06-18":"Juneteenth (substitute day)","2027-06-19":"Juneteenth","2027-07-04":"Independence Day","2027-07-05":"Independence Day (substitute day)","2027-09-06":"Labour Day","2027-10-11":"Columbus Day","2027-11-11":"Veterans Day","2027-11-25":"Thanksgiving Day","2027-12-24":"Christmas Day (substitute day)","2027-12-25":"Christmas Day","2027-12-31":"New Year’s Day (substitute day)","2028-01-01":"New Year’s Day","2028-01-17":"Martin Luther King Jr. Day","2028-02-21":"Washington’s Birthday","2028-05-29":"Memorial Day","2028-06-19":"Juneteenth","2028-07-04":"Independence Day","2028-09-04":"Labour Day","2028-10-09":"Columbus Day","2028-11-11":"Veterans Day","2028-11-23":"Thanksgiving Day","2028-12-25":"Christmas Day","2029-01-01":"New Year’s Day","2029-01-15":"Martin Luther King Jr. Day","2029-02-19":"Washington’s Birthday","2029-05-28":"Memorial Day","2029-06-19":"Juneteenth","2029-07-04":"Independence Day","2029-09-03":"Labour Day","2029-10-08":"Columbus Day","2029-11-11":"Veterans Day","2029-11-22":"Thanksgiving Day","2029-12-25":"Christmas Day","2030-01-01":"New Year’s Day","2030-01-21":"Martin Luther King Jr. Day","2030-02-18":"Washington’s Birthday","2030-05-27":"Memorial Day","2030-06-19":"Juneteenth","2030-07-04":"Independence Day","2030-09-02":"Labour Day","2030-10-14":"Columbus Day","2030-11-11":"Veterans Day","2030-11-28":"Thanksgiving Day","2030-12-25":"Christmas Day","2031-01-01":"New Year’s Day","2031-01-20":"Martin Luther King Jr. Day","2031-02-17":"Washington’s Birthday","2031-05-26":"Memorial Day","2031-06-19":"Juneteenth","2031-07-04":"Independence Day","2031-09-01":"Labour Day","2031-10-13":"Columbus Day","2031-11-11":"Veterans Day","2031-11-27":"Thanksgiving Day","2031-12-25":"Christmas Day","2032-01-01":"New Year’s Day","2032-01-19":"Martin Luther King Jr. Day","2032-02-16":"Washington’s Birthday","2032-05-31":"Memorial Day","2032-06-18":"Juneteenth (substitute day)","2032-06-19":"Juneteenth","2032-07-04":"Independence Day","2032-07-05":"Independence Day (substitute day)","2032-09-06":"Labour Day","2032-10-11":"Columbus Day","2032-11-11":"Veterans Day","2032-11-25":"Thanksgiving Day","2032-12-24":"Christmas Day (substitute day)","2032-12-25":"Christmas Day","2032-12-31":"New Year’s Day (substitute day)"},"CN":{"2025-01-01":"New Year’s Day","2025-01-29":"Spring Festival","2025-01-30":"Spring Festival","2025-01-31":"Spring Festival","2025-04-04":"Qingming Festival","2025-05-01":"Labour Day","2025-05-02":"Labour Day","2025-05-31":"Dragon Boat Festival","2025-10-01":"National Day","2025-10-02":"National Day","2025-10-03":"National Day","2025-10-06":"Mid-Autumn Festival","2026-01-01":"New Year’s Day","2026-02-17":"Spring Festival","2026-02-18":"Spring Festival","2026-02-19":"Spring Festival","2026-04-05":"Qingming Festival","2026-05-01":"Labour Day","2026-05-02":"Labour Day","2026-06-19":"Dragon Boat Festival","2026-09-25":"Mid-Autumn Festival","2026-10-01":"National Day","2026-10-02":"National Day","2026-10-03":"National Day","2027-01-01":"New Year’s Day","2027-02-06":"Spring Festival","2027-02-07":"Spring Festival","2027-02-08":"Spring Festival","2027-04-05":"Qingming Festival","2027-05-01":"Labour Day","2027-05-02":"Labour Day","2027-06-09":"Dragon Boat Festival","2027-09-15":"Mid-Autumn Festival","2027-10-01":"National Day","2027-10-02":"National Day","2027-10-03":"National Day","2028-01-01":"New Year’s Day","2028-01-26":"Spring Festival","2028-01-27":"Spring Festival","2028-01-28":"Spring Festival","2028-04-04":"Qingming Festival","2028-05-01":"Labour Day","2028-05-02":"Labour Day","2028-05-28":"Dragon Boat Festival","2028-10-01":"National Day","2028-10-02":"National Day","2028-10-03":"National Day, Mid-Autumn Festival","2029-01-01":"New Year’s Day","2029-02-13":"Spring Festival","2029-02-14":"Spring Festival","2029-02-15":"Spring Festival","2029-04-04":"Qingming Festival","2029-05-01":"Labour Day","2029-05-02":"Labour Day","2029-06-16":"Dragon Boat Festival","2029-09-22":"Mid-Autumn Festival","2029-10-01":"National Day","2029-10-02":"National Day","2029-10-03":"National Day","2030-01-01":"New Year’s Day","2030-02-03":"Spring Festival","2030-02-04":"Spring Festival","2030-02-05":"Spring Festival","2030-04-05":"Qingming Festival","2030-05-01":"Labour Day","2030-05-02":"Labour Day","2030-06-05":"Dragon Boat Festival","2030-09-12":"Mid-Autumn Festival","2030-10-01":"National Day","2030-10-02":"National Day","2030-10-03":"National Day","2031-01-01":"New Year’s Day","2031-01-23":"Spring Festival","2031-01-24":"Spring Festival","2031-01-25":"Spring Festival","2031-04-05":"Qingming Festival","2031-05-01":"Labour Day","2031-05-02":"Labour Day","2031-06-24":"Dragon Boat Festival","2031-10-01":"National Day, Mid-Autumn Festival","2031-10-02":"National Day","2031-10-03":"National Day","2032-01-01":"New Year’s Day","2032-02-11":"Spring Festival","2032-02-12":"Spring Festival","2032-02-13":"Spring Festival","2032-04-04":"Qingming Festival","2032-05-01":"Labour Day","2032-05-02":"Labour Day","2032-06-12":"Dragon Boat Festival","2032-09-19":"Mid-Autumn Festival","2032-10-01":"National Day","2032-10-02":"National Day","2032-10-03":"National Day"},"VN":{"2025-01-01":"New Year’s Day","2025-01-29":"Vietnamese New Year","2025-04-07":"Hung Kings Commemorations","2025-04-30":"Day of liberating the South for national reunification","2025-05-01":"Labour Day","2025-09-02":"National Day","2026-01-01":"New Year’s Day","2026-02-17":"Vietnamese New Year","2026-04-26":"Hung Kings Commemorations","2026-04-30":"Day of liberating the South for national reunification","2026-05-01":"Labour Day","2026-09-02":"National Day","2026-11-24":"Vietnam Culture Day","2027-01-01":"New Year’s Day","2027-02-06":"Vietnamese New Year","2027-04-16":"Hung Kings Commemorations","2027-04-30":"Day of liberating the South for national reunification","2027-05-01":"Labour Day","2027-09-02":"National Day","2027-11-24":"Vietnam Culture Day","2028-01-01":"New Year’s Day","2028-01-26":"Vietnamese New Year","2028-04-04":"Hung Kings Commemorations","2028-04-30":"Day of liberating the South for national reunification","2028-05-01":"Labour Day","2028-09-02":"National Day","2028-11-24":"Vietnam Culture Day","2029-01-01":"New Year’s Day","2029-02-13":"Vietnamese New Year","2029-04-23":"Hung Kings Commemorations","2029-04-30":"Day of liberating the South for national reunification","2029-05-01":"Labour Day","2029-09-02":"National Day","2029-11-24":"Vietnam Culture Day","2030-01-01":"New Year’s Day","2030-02-02":"Vietnamese New Year","2030-04-12":"Hung Kings Commemorations","2030-04-30":"Day of liberating the South for national reunification","2030-05-01":"Labour Day","2030-09-02":"National Day","2030-11-24":"Vietnam Culture Day","2031-01-01":"New Year’s Day","2031-01-23":"Vietnamese New Year","2031-04-01":"Hung Kings Commemorations","2031-04-30":"Day of liberating the South for national reunification","2031-05-01":"Labour Day","2031-09-02":"National Day","2031-11-24":"Vietnam Culture Day","2032-01-01":"New Year’s Day","2032-02-11":"Vietnamese New Year","2032-04-19":"Hung Kings Commemorations","2032-04-30":"Day of liberating the South for national reunification","2032-05-01":"Labour Day","2032-09-02":"National Day","2032-11-24":"Vietnam Culture Day"},"ES":{"2025-01-01":"New Year’s Day","2025-01-06":"Epiphany","2025-04-18":"Good Friday","2025-05-01":"Labour Day","2025-08-15":"Assumption","2025-10-12":"Fiesta Nacional de España","2025-11-01":"All Saints’ Day","2025-12-06":"Día de la Constitución Española","2025-12-08":"Immaculate Conception","2025-12-25":"Christmas Day","2026-01-01":"New Year’s Day","2026-01-06":"Epiphany","2026-04-03":"Good Friday","2026-05-01":"Labour Day","2026-08-15":"Assumption","2026-10-12":"Fiesta Nacional de España","2026-11-01":"All Saints’ Day","2026-12-06":"Día de la Constitución Española","2026-12-08":"Immaculate Conception","2026-12-25":"Christmas Day","2027-01-01":"New Year’s Day","2027-01-06":"Epiphany","2027-03-26":"Good Friday","2027-05-01":"Labour Day","2027-08-15":"Assumption","2027-10-12":"Fiesta Nacional de España","2027-11-01":"All Saints’ Day","2027-12-06":"Día de la Constitución Española","2027-12-08":"Immaculate Conception","2027-12-25":"Christmas Day","2028-01-01":"New Year’s Day","2028-01-06":"Epiphany","2028-04-14":"Good Friday","2028-05-01":"Labour Day","2028-08-15":"Assumption","2028-10-12":"Fiesta Nacional de España","2028-11-01":"All Saints’ Day","2028-12-06":"Día de la Constitución Española","2028-12-08":"Immaculate Conception","2028-12-25":"Christmas Day","2029-01-01":"New Year’s Day","2029-01-06":"Epiphany","2029-03-30":"Good Friday","2029-05-01":"Labour Day","2029-08-15":"Assumption","2029-10-12":"Fiesta Nacional de España","2029-11-01":"All Saints’ Day","2029-12-06":"Día de la Constitución Española","2029-12-08":"Immaculate Conception","2029-12-25":"Christmas Day","2030-01-01":"New Year’s Day","2030-01-06":"Epiphany","2030-04-19":"Good Friday","2030-05-01":"Labour Day","2030-08-15":"Assumption","2030-10-12":"Fiesta Nacional de España","2030-11-01":"All Saints’ Day","2030-12-06":"Día de la Constitución Española","2030-12-08":"Immaculate Conception","2030-12-25":"Christmas Day","2031-01-01":"New Year’s Day","2031-01-06":"Epiphany","2031-04-11":"Good Friday","2031-05-01":"Labour Day","2031-08-15":"Assumption","2031-10-12":"Fiesta Nacional de España","2031-11-01":"All Saints’ Day","2031-12-06":"Día de la Constitución Española","2031-12-08":"Immaculate Conception","2031-12-25":"Christmas Day","2032-01-01":"New Year’s Day","2032-01-06":"Epiphany","2032-03-26":"Good Friday","2032-05-01":"Labour Day","2032-08-15":"Assumption","2032-10-12":"Fiesta Nacional de España","2032-11-01":"All Saints’ Day","2032-12-06":"Día de la Constitución Española","2032-12-08":"Immaculate Conception","2032-12-25":"Christmas Day"}};
+const CTY=[['US','United States'],['CN','China'],['VN','Vietnam'],['ES','Spain']];
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>key(new Date());
+const pd=s=>{if(!/^\d{4}-\d\d-\d\d$/.test(s||''))return null;const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=d=>pad(d.getMonth()+1)+'/'+pad(d.getDate())+'/'+d.getFullYear();
+const toMDY=iso=>{const d=pd(iso);return d?fmt(d):''};
+const fromMDY=t=>{const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec((t||'').trim());if(!m)return null;const d=new Date(+m[3],m[1]-1,+m[2]);return d.getMonth()===m[1]-1&&d.getDate()===+m[2]?key(d):null};
+const wk=d=>WD[d.getDay()];
+const addD=(d,n)=>{const r=new Date(d);r.setDate(r.getDate()+n);return r};
+const U={'週':7,'日':1,w:7,d:1};
+const OPS='+−';
+
+// ---------- lead time expression (in days) ----------
+function leadDays(str){
+let i=0,total=0,sign=1,any=false;
+if(!str)return null;
+while(i<str.length){
+const c=str[i];
+if(OPS.includes(c)){if(!any&&c!=='−'&&i===0)throw'Incomplete entry';sign=c==='+'?1:-1;i++;if(i>=str.length)break;continue}
+if(!/[0-9]/.test(c))throw'Not recognized';
+let term=0;
+while(i<str.length&&/[0-9]/.test(str[i])){let j=i;while(j<str.length&&/[0-9]/.test(str[j]))j++;const n=+str.slice(i,j);i=j;if(U[str[i]]){term+=n*U[str[i]];i++}else{term+=n*7;break}}
+total+=sign*term;any=true;
+}
+return any?total:null;
+}
+const pl=(n,u)=>n+' '+u+(n===1?'':'s');
+const wdText=n=>{const a=Math.abs(n),w=Math.floor(a/7),d=a%7;return(n<0?'−':'')+[w?pl(w,'week'):'',d||!w?pl(d,'day'):''].filter(Boolean).join(' ')};
+
+// ---------- state ----------
+const def={mode:'order',base:'',lead:'6',name:''};
+let S=null,recs=[],curId=null,db=null,col=null,useLocal=false;
+try{S=JSON.parse(localStorage.getItem('timecalc3'))}catch(e){}
+function keep(){try{localStorage.setItem('timecalc3',JSON.stringify(S))}catch(e){}}
+
+function compute(st){
+const b=pd(st.base);if(!b)return{err:'Invalid date'};
+let n;try{n=leadDays(st.lead)}catch(e){return{err:e}}
+if(n==null)return{err:null,empty:true,b};
+if(Math.abs(n)>3650)return{err:'Over 10 years, please check'};
+const r=st.mode==='order'?addD(b,n):addD(b,-n);
+const [lo,hi]=r<b?[r,b]:[b,r];
+const hol={};
+for(const [c] of CTY){hol[c]=[];for(let d=new Date(lo);d<=hi;d=addD(d,1)){const k=key(d);if(HOL[c][k])hol[c].push([k,HOL[c][k]])}}
+const covered=lo.getFullYear()>=2025&&hi.getFullYear()<=2032;
+return{b,n,r,lo,hi,hol,covered};
+}
+
+// ---------- render ----------
+function render(){
+const o=S.mode==='order';
+$('m-order').setAttribute('aria-pressed',o);$('m-deliver').setAttribute('aria-pressed',!o);
+$('ml').textContent=(o?'Order By':'Deliver By')+(pd(S.base)?' · '+fmt(pd(S.base)):'');
+$('baseLbl').textContent=o?'Order date':'Delivery date';
+$('resLbl').textContent=o?'Delivery date':'Latest order date';
+$('expr').innerHTML=(o?'+ ':'− ')+'<b>'+esc(S.lead||'').replace(/(\d+)(?![週日wd\d])/g,m=>m+(m==='1'?' week':' weeks'))+'</b>'+(S.lead?'':'<b>0 weeks</b>');
+$('ac').textContent=S.lead?'C':'AC';
+const R=compute(S);const res=$('res');res.classList.toggle('err',!!R.err);
+if(R.err||R.empty){res.textContent=R.err||'—';$('wk').textContent='';$('flag').textContent='';$('form').textContent='';renderHol(null);$('saveBtn').disabled=true;keep();return}
+$('saveBtn').disabled=false;
+res.textContent=fmt(R.r);$('wk').textContent=wk(R.r);
+const rk=key(R.r),hits=CTY.filter(([c])=>HOL[c][rk]).map(([,n])=>n);
+const we=R.r.getDay()%6===0;
+$('flag').textContent=[we?'This date is a weekend':'',hits.length?'Holiday in '+hits.join(', '):''].filter(Boolean).join('. ');
+$('form').textContent=(o?'Order ':'Delivery ')+fmt(R.b)+(o?' + ':' − ')+wdText(R.n)+' ('+pl(R.n,'day')+')';
+renderHol(R);keep();
+}
+function renderHol(R){
+if(!R){$('holRange').textContent='';$('cty').innerHTML='';return}
+$('holRange').textContent=fmt(R.lo)+' to '+fmt(R.hi)+' · '+(Math.round((R.hi-R.lo)/864e5)+1)+' days'+(R.covered?'':' · outside 2025–2032 holiday data');
+const ek=[key(R.lo),key(R.hi)];
+$('cty').innerHTML=CTY.map(([c,nm])=>{const h=R.hol[c];return`<div class="c"><header><b>${nm}</b><span class="n${h.length?' has':''}">${h.length?pl(h.length,'holiday'):'None'}</span></header>${h.length?'<ul>'+h.map(([k,n])=>{const d=pd(k);return`<li${ek.includes(k)?' class="edge" title="Start or result date"':''}><span>${fmt(d)} ${wk(d)}</span>${esc(n)}</li>`}).join('')+'</ul>':''}</div>`}).join('');
+}
+
+// ---------- keypad ----------
+function press(k){
+let e=S.lead||'';const last=e.slice(-1);
+if(k==='TODAY'){setBase(today());return}
+if(k==='AC')e='';
+else if(k==='BS')e=e.slice(0,-1);
+else if(k==='='){try{const n=leadDays(e);if(n!=null)e=n%7?wdText(n):String(n/7)}catch(x){}}
+else if(OPS.includes(k)){if(!e)return;e=OPS.includes(last)?e.slice(0,-1)+k:e+k}
+else{if(e.length>40)return;e+=k}
+S.lead=e;curId=null;render();renderList();
+}
+$('keys').addEventListener('click',e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)});
+document.addEventListener('keydown',e=>{
+if(e.metaKey||e.ctrlKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+const m={'+':'+','-':'−','Enter':'=','=':'=','Backspace':'BS','Escape':'AC'};
+const k=/^[0-9]$/.test(e.key)?e.key:m[e.key];if(k){e.preventDefault();press(k)}
+});
+function setMode(m){S.mode=m;curId=null;render();renderList()}
+$('m-order').onclick=()=>setMode('order');$('m-deliver').onclick=()=>setMode('deliver');
+function setBase(iso){S.base=iso;$('base').value=toMDY(iso);curId=null;calM=null;drawCal();render();renderList()}
+$('base').addEventListener('input',e=>{const el=$('base');let v=el.value.replace(/[^\d/]/g,'');if(e.inputType&&e.inputType.startsWith('insert')&&/^\d{2}$|^\d{2}\/\d{2}$/.test(v))v+='/';if(v!==el.value)el.value=v;S.base=fromMDY(v)||'';curId=null;calM=null;drawCal();render();renderList()});
+$('mCal').onclick=()=>$('calBtn').click();
+$('mSw').onclick=()=>setMode(S.mode==='order'?'deliver':'order');
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let calM=null;
+function drawCal(){const c=$('cal');if(c.hidden)return;const sel=pd(S.base),t=today();const base=calM||(sel?new Date(sel.getFullYear(),sel.getMonth(),1):new Date(new Date().getFullYear(),new Date().getMonth(),1));calM=base;
+const first=addD(base,-base.getDay());let g='';for(let i=0;i<42;i++){const d=addD(first,i),k=key(d),hol=CTY.filter(([cc])=>HOL[cc][k]).map(([,n])=>n);g+=`<button data-d="${k}" class="${d.getMonth()!==base.getMonth()?'o ':''}${k===t?'t ':''}${k===S.base?'s ':''}${hol.length?'h':''}" aria-label="${MN[d.getMonth()]} ${d.getDate()}${hol.length?', holiday in '+hol.join(', '):''}">${d.getDate()}</button>`}
+c.innerHTML=`<header><button data-m="-1" aria-label="Previous month">‹</button><span>${MN[base.getMonth()]} ${base.getFullYear()}</span><button data-m="1" aria-label="Next month">›</button></header><div class="g">${WD.map(w=>`<span>${w.slice(0,2)}</span>`).join('')}${g}</div>`}
+$('calBtn').onclick=()=>{const c=$('cal');c.hidden=!c.hidden;$('calBtn').setAttribute('aria-expanded',!c.hidden);calM=null;drawCal()};
+$('cal').addEventListener('click',e=>{const m=e.target.closest('[data-m]'),d=e.target.closest('[data-d]');if(m){calM=new Date(calM.getFullYear(),calM.getMonth()+ +m.dataset.m,1);drawCal()}if(d){const c=$('cal');setBase(d.dataset.d);c.hidden=true;$('calBtn').setAttribute('aria-expanded',false)}});
+$('name').addEventListener('input',()=>{S.name=$('name').value;keep()});
+
+// ---------- toast ----------
+let tt,undoFn=null;
+function toast(t,undo){$('toastT').textContent=t;undoFn=undo||null;$('toastB').hidden=!undo;$('toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>{$('toast').classList.remove('show');undoFn=null},undo?6000:2400)}
+$('toastB').onclick=()=>{const f=undoFn;undoFn=null;$('toast').classList.remove('show');f&&f()};
+
+// ---------- saved list ----------
+function recSummary(r){const R=compute(r);if(R.err||R.empty)return{R,txt:'Incomplete data'};
+const cnt=CTY.map(([c,n])=>R.hol[c].length?n+' '+R.hol[c].length:'').filter(Boolean);
+return{R,txt:(r.mode==='order'?'Order By: ':'Deliver By: ')+fmt(R.b)+(r.mode==='order'?' + ':' − ')+wdText(R.n)+' → '+wk(R.r)+', '+fmt(R.r),cnt}}
+function renderList(){
+const q=$('q').value.trim().toLowerCase();
+const rows=recs.filter(r=>!q||String(r.name||'').toLowerCase().includes(q));
+if(!recs.length){$('list').innerHTML='<div class="empty">No saved results</div>';return}
+if(!rows.length){$('list').innerHTML='<div class="empty">No matches</div>';return}
+$('list').innerHTML=rows.map(r=>{const s=recSummary(r);return`<div class="it${r.id===curId?' cur':''}"><button class="ld" data-id="${esc(r.id)}" title="Load into calculator"><div class="nm">${esc(r.name)}</div><div class="dt">${esc(s.txt)}${s.cnt&&s.cnt.length?'<br><em>Holidays: '+esc(s.cnt.join(', '))+'</em>':'<br>No holidays in period'}</div></button><button class="x" data-del="${esc(r.id)}" aria-label="Delete ${esc(r.name)}">✕</button></div>`}).join('');
+}
+$('q').addEventListener('input',renderList);
+$('list').addEventListener('click',e=>{
+const l=e.target.closest('[data-id]'),d=e.target.closest('[data-del]');
+if(l){const r=recs.find(x=>x.id===l.dataset.id);if(!r)return;S.mode=r.mode;S.base=r.base;S.lead=r.lead;$('base').value=toMDY(r.base);curId=r.id;render();renderList();window.scrollTo({top:0,behavior:'smooth'})}
+if(d)del(d.dataset.del);
+});
+
+function newId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+async function save(){
+const R=compute(S);if(R.err||R.empty)return;
+const now=new Date();
+const rec={name:(S.name||'').trim()||'Untitled '+(now.getMonth()+1)+'/'+now.getDate()+' '+pad(now.getHours())+':'+pad(now.getMinutes()),mode:S.mode,base:S.base,lead:S.lead,days:R.n,result:key(R.r),created:Date.now()};
+const id=newId();$('saveBtn').disabled=true;
+try{
+if(col)await col.doc(id).set(rec);
+else{recs.unshift({id,...rec});localSave();renderList()}
+curId=id;S.name='';$('name').value='';keep();toast('Saved "'+rec.name+'"');
+}catch(e){toast(e&&e.code==='quota_exceeded'?'Storage is full. Delete some old results first.':'Could not save. Please try again.')}
+$('saveBtn').disabled=false;renderList();
+}
+$('saveBtn').onclick=save;
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();save()}});
+async function del(id){
+const r=recs.find(x=>x.id===id);if(!r)return;const {id:_,...body}=r;
+try{
+if(col)await col.doc(id).delete();else{recs=recs.filter(x=>x.id!==id);localSave();renderList()}
+toast('Deleted "'+r.name+'"',async()=>{try{if(col)await col.doc(id).set(body);else{recs.push(r);recs.sort((a,b)=>b.created-a.created);localSave();renderList()}}catch(e){toast('Could not undo')}});
+}catch(e){toast('Could not delete. Please try again.')}
+}
+function localSave(){try{localStorage.setItem('timecalc3-recs',JSON.stringify(recs))}catch(e){}}
+
+// ---------- db ----------
+function note(t){$('dbNote').hidden=false;$('dbNote').textContent=t}
+function goLocal(msg){useLocal=true;col=null;try{recs=JSON.parse(localStorage.getItem('timecalc3-recs'))||[]}catch(e){recs=[]}note(msg);renderList()}
+renderList();
+(async()=>{
+const timer=setTimeout(()=>{note('Can’t reach storage. Saved results may be out of date.')},10000);
+try{db=await window.claude?.use?.('db')}catch(e){db=null}
+if(!db){clearTimeout(timer);goLocal(window.claude?'Saved on this device only.':'');if(!window.claude)$('dbNote').hidden=true;return}
+col=db.collection('calcs');
+col.orderBy('created','desc').onSnapshot(snap=>{
+if(!snap.metadata.fromCache){clearTimeout(timer);$('dbNote').hidden=true}
+recs=snap.docs.map(d=>({id:d.id,...d.data()}));renderList();
+},err=>{clearTimeout(timer);note('Cloud storage unavailable.')});
+})();
+
+// ---------- export ----------
+const libs={};
+function load(src){return libs[src]||(libs[src]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete libs[src];no()};document.head.appendChild(s)}))}
+function exportRows(){
+const src=recs.length?recs:(()=>{const R=compute(S);return R.err||R.empty?[]:[{name:S.name||'Current result',mode:S.mode,base:S.base,lead:S.lead}]})();
+return src.map(r=>{const R=compute(r);if(R.err||R.empty)return null;return{
+Name:r.name,Mode:r.mode==='order'?'Order By (forward)':'Deliver By (back)','Start date':wk(R.b)+', '+fmt(R.b),'Lead time':wdText(R.n),Days:R.n,
+Result:(r.mode==='order'?'Delivery ':'Latest order ')+wk(R.r)+', '+fmt(R.r),
+...Object.fromEntries(CTY.map(([c,n])=>[n+' holidays',R.hol[c].map(([k,h])=>{const d=pd(k);return fmt(d)+' '+h}).join('\n')||'None']))}}).filter(Boolean);
+}
+const stamp=()=>{const d=new Date();return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())};
+let dl=null;
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){dl=null}
+if(!dl&&!window.claude)dl={save:async({filename,data})=>{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
+if(!dl){$('pdf').disabled=$('xlsx').disabled=true;($('expNote').hidden=false,$('expNote').textContent='Export unavailable here. Open on claude.ai.')}})();
+async function give(filename,data){
+try{await dl.save({filename,data});toast('Exported '+filename)}
+catch(e){if(e&&e.code==='declined')return;toast(e&&e.code==='host_unavailable'?'This app can’t save files. Open the page in a browser or on a computer.':'Export failed. Please try again.')}
+}
+$('xlsx').onclick=async()=>{
+if(!dl)return;const rows=exportRows();if(!rows.length){toast('Nothing to export');return}
+const b=$('xlsx');b.disabled=true;b.textContent='Preparing…';
+try{
+await load('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:24},{wch:18},{wch:16},{wch:10},{wch:6},{wch:26},{wch:30},{wch:30},{wch:30},{wch:30}];
+const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Results');
+await give('lead-time-results-'+stamp()+'.xlsx',XLSX.write(wb,{type:'array',bookType:'xlsx'}));
+}catch(e){toast('Could not load the Excel tool. Check your connection.')}
+b.disabled=false;b.textContent='Export Excel';
+};
+$('pdf').onclick=async()=>{
+if(!dl)return;const rows=exportRows();if(!rows.length){toast('Nothing to export');return}
+const b=$('pdf');b.disabled=true;b.textContent='Preparing…';
+try{
+await Promise.all([load('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')]);
+const cols=Object.keys(rows[0]);const rep=$('report');
+rep.innerHTML=`<h1>Lead time results</h1><div>Exported ${fmt(new Date())} · ${pl(rows.length,'result')}</div><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c]).replace(/\n/g,'<br>')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+await document.fonts?.ready;
+const cv=await html2canvas(rep,{scale:2,backgroundColor:'#ffffff'});
+const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),m=24,w=pw-m*2,scale=w/cv.width,sliceH=Math.floor((ph-m*2)/scale);
+for(let y=0,p=0;y<cv.height;y+=sliceH,p++){const c=document.createElement('canvas');c.width=cv.width;c.height=Math.min(sliceH,cv.height-y);c.getContext('2d').drawImage(cv,0,-y);if(p)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.92),'JPEG',m,m,w,c.height*scale)}
+rep.innerHTML='';
+await give('lead-time-results-'+stamp()+'.pdf',pdf.output('arraybuffer'));
+}catch(e){toast('Could not create the PDF. Check your connection.')}
+b.disabled=false;b.textContent='Export PDF';
+};
+
+// collapsible sections, remembered per device
+for(const d of document.querySelectorAll('details.card')){try{if(localStorage.getItem('tc-'+d.id)==='0')d.open=false}catch(e){}d.addEventListener('toggle',()=>{try{localStorage.setItem('tc-'+d.id,d.open?'1':'0')}catch(e){}})}
+// ---------- boot ----------
+function start(data){
+S=Object.assign({...def},S||{},data&&'lead' in data?data:{});
+if(!pd(S.base))S.base=today();
+if(/[^\d+−]/.test(S.lead||'')){let n=null;try{n=leadDays(S.lead)}catch(e){}S.lead=n==null?'6':String(Math.round(n/7))}
+$('base').value=toMDY(S.base);$('name').value=S.name||'';
+render();renderList();
+}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(d=>start(d)):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
